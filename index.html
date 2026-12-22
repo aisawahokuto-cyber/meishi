@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>電子名刺</title>
+<html lang="ja"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>電子名刺</title><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <style>
@@ -146,6 +146,10 @@ nav.six button{font-size:9.5px;letter-spacing:-.03em}
 .pk span{font-size:14px}.pk small{display:block;color:#5a6392;font-size:11px}
 .attb{padding:10px 12px;border-radius:12px;background:#eceef6;font-size:13px;line-height:1.5;text-align:center}
 .attb.on{background:#fff3cd;color:#7a5a00;font-weight:700}
+.attlog{width:min(88vw,340px);display:flex;flex-direction:column;gap:5px;font-size:13px}
+.attrow{padding:8px 11px;border-radius:10px;background:#eef1fb;text-align:left;line-height:1.4}
+.attrow.ok{background:#e3f5e8;color:#14672b;font-weight:700}
+.attrow.ng{background:#fde8ea;color:#b3202a}
 .evb{width:100%;display:flex;flex-direction:column;align-items:center;gap:14px}
 .form input[type=text][inputmode]{flex:1}
 .aud{display:flex;flex-wrap:wrap;gap:10px 18px}
@@ -255,7 +259,7 @@ function norm(m){
 }
 function handleAuthErr(res){
   if(res&&res.authError){
-    setTok('');AUTH.memberNo='';S.me=null;S.cards=[];S.isAdmin=false;S.pending=0;S.news=null;S.isOrganizer=false;S.attEvent='';S.adminData=null;S.evData=null;
+    setTok('');AUTH.memberNo='';S.me=null;S.cards=[];S.isAdmin=false;S.pending=0;S.news=null;S.isOrganizer=false;S.attEvent='';S.adminData=null;S.evData=null;clearBoot();
     go('login');toast(res.error||'再度ログインしてください');
     return true;
   }
@@ -263,7 +267,7 @@ function handleAuthErr(res){
 }
 function doLogout(){
   const old=AUTH.token;
-  setTok('');AUTH.memberNo='';S.me=null;S.cards=[];S.isAdmin=false;S.pending=0;S.news=null;S.isOrganizer=false;S.attEvent='';S.adminData=null;S.evData=null;pendingScan=null;
+  setTok('');AUTH.memberNo='';S.me=null;S.cards=[];S.isAdmin=false;S.pending=0;S.news=null;S.isOrganizer=false;S.attEvent='';S.adminData=null;S.evData=null;clearBoot();pendingScan=null;
   if(old&&hasGas()){google.script.run.withFailureHandler(()=>{}).logout(old)}
   go('login');toast('ログアウトしました');
 }
@@ -304,7 +308,7 @@ edit:()=>{const m=S.me||{kind:'成　員'};let i=0;const t=(id,l,v,ph,ty)=>`<div
  const gs=()=>`<div style="--i:${i++}"><label>学年</label><select id="grade"><option value="">選択しない（表示しない）</option>${GRADES.map(g=>`<option value="${g}"${g===gv?' selected':''}>${g}</option>`).join('')}</select><div class="hint" id="gradeHint" style="margin-top:4px"></div></div>`;
  const sc=(id,l,st,v,ph)=>`<div style="--i:${i++}"><label>${l}</label><div style="display:flex;gap:20px;margin-bottom:6px"><label class="chk"><input type="checkbox" id="${id}Gr"${st==='grad'?' checked':''}>卒業</label><label class="chk"><input type="checkbox" id="${id}In"${st==='in'?' checked':''}>在学中</label></div><input type="text" id="${id}" value="${esc(v)}" placeholder="${ph}" ${st?'':'disabled'}></div>`;
  return `<section class="scr">${hd('情報を変更')}<div class="form">${ks()+t('role','役職',m.role,'副事務局長 / 県央東ブロック長')+t('name','名前',m.name,'江川 翔太')+t('block','地域ブロック',m.block,'県央東ブロック')+t('joined','加入日',m.joined,'','date')+gs()}<h3>学歴（チェックしたものだけ名刺に載ります）</h3>${sc('uni','大学',m.uniSt,m.uni,'成城大学法学部')+sc('high','高校',m.highSt,m.high,'県立座間高等学校')+t('mid','中学',m.mid,'座間市立西中学校')}<h3>リンク（ユーザー名を入れると自動でリンクになります）</h3>${t('ig','Instagram ユーザー名',m.ig,'例: taro_123')+t('x','X ユーザー名',m.x,'例: taro_123')+t('yt','YouTube ユーザー名（ハンドル）',m.yt,'例: taro')+t('note','note ユーザー名',m.note,'例: taro')+t('hp','HP（URL）',m.hp,'https://…','url')}<button class="btn pri" id="saveBtn" style="--i:${i}">保存する</button><button class="btn dng" type="button" data-logout="1" style="--i:${i+1}">ログアウト（成員番号: ${esc(AUTH.memberNo)}）</button></div></section>`},
-scan:()=>`<section class="scr">${hd('読み取り')}${S.attEvent?`<div class="attb on" style="width:min(88vw,340px)">受付モード: ${esc(S.attEvent)}<br>読み取ると出席登録になります（名刺交換は停止中）</div>`:''}<div class="cam"><video id="v" playsinline muted></video><div class="frame"><i></i></div><div class="cmsg" id="cmsg">下の「カメラを起動する」を押してください</div></div><button class="btn pri" id="camBtn" type="button">カメラを起動する</button><label class="btn">写真を撮って読み取る<input type="file" id="fi" accept="image/*" capture="environment" hidden></label><label class="btn">保存した写真から読み取る<input type="file" id="fi2" accept="image/*" hidden></label>${SCANNER?`<a class="btn" href="${esc(SCANNER)}?app=${encodeURIComponent(appUrl())}" target="_top">別ページのカメラで読み取る</a>`:''}${S.attEvent?'<div class="meta" id="attInfo" style="text-align:center;font-size:13px">出席を登録するとここに表示されます</div><button class="btn" type="button" data-go="event">出席者一覧を見る</button>':''}<div class="hint" id="camHelp" style="width:min(88vw,340px);text-align:center;line-height:1.6">カメラの許可画面が出た場合は「許可」を選んでください。出ない・使えない場合は、ブラウザの設定（サイトの権限）でカメラを許可するか、「写真を撮って読み取る」、または端末標準のカメラアプリで相手のQRを読んでください（サイトが開き、ログインすると名刺が自動で追加されます）</div></section>`,
+scan:()=>`<section class="scr">${hd('読み取り')}${S.attEvent?`<div class="attb on" style="width:min(88vw,340px)">受付モード: ${esc(S.attEvent)}<br>読み取ると出席登録になります（名刺交換は停止中）</div>`:''}<div class="cam"><video id="v" playsinline muted></video><div class="frame"><i></i></div><div class="cmsg" id="cmsg">下の「カメラを起動する」を押してください</div></div><button class="btn pri" id="camBtn" type="button">カメラを起動する</button><label class="btn">写真を撮って読み取る<input type="file" id="fi" accept="image/*" capture="environment" hidden></label><label class="btn">保存した写真から読み取る<input type="file" id="fi2" accept="image/*" hidden></label>${SCANNER?`<a class="btn" href="${esc(SCANNER)}?app=${encodeURIComponent(appUrl())}" target="_top">別ページのカメラで読み取る</a>`:''}${S.attEvent?'<div class="attlog" id="attInfo"></div><button class="btn" type="button" data-go="event">出席者一覧を見る</button>':''}<div class="hint" id="camHelp" style="width:min(88vw,340px);text-align:center;line-height:1.6">カメラの許可画面が出た場合は「許可」を選んでください。出ない・使えない場合は、ブラウザの設定（サイトの権限）でカメラを許可するか、「写真を撮って読み取る」、または端末標準のカメラアプリで相手のQRを読んでください（サイトが開き、ログインすると名刺が自動で追加されます）</div></section>`,
 list:()=>`<section class="scr">${hd('名刺一覧')}${S.cards.length?`<div class="grid">${S.cards.map((c,i)=>`<button class="tile" data-i="${i}" style="--i:${i}"><img src="${LOGO}" alt=""><b>${esc(c.name)}</b><span>${esc(c.role)}<br>${esc(c.block)}</span></button>`).join('')}</div>`:'<p class="hint" style="margin-top:60px">まだ名刺がありません。QRを読み取ると追加されます</p>'}</section>`};
 V.news=()=>`<section class="scr">${hd('お知らせ')}<div class="alist" id="newsList"><p class="hint" style="text-align:center;margin-top:50px">読み込み中…</p></div></section>`;
 V.admin=()=>`<section class="scr">${hd('管理')}<div class="seg"><button type="button" data-at="new" class="${S.adminTab==='new'?'on':''}">新規配信</button><button type="button" data-at="list" class="${S.adminTab==='list'?'on':''}">配信済み</button><button type="button" data-at="event" class="${S.adminTab==='event'?'on':''}">イベント</button><button type="button" data-at="reg" class="${S.adminTab==='reg'?'on':''}">名刺登録</button></div><div class="hint" style="width:min(92vw,380px);word-break:break-all;line-height:1.6">QRのリンク先: ${appUrl()?esc(appUrl())+'?q=（各人のコード）':'<b style="color:#c0262d">取得できていません</b>'}<br>このページのURLが自動で使われます。各人のコードは名刺データの「QRトークン」列に保存されています</div><div id="adminBody" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px"></div></section>`;
@@ -666,12 +670,13 @@ function go(s){
   if(s==='event')initEvent();
   if(s==='list')refreshCards();
 }
-function routeAfterAuth(res,isFreshLogin){
+function routeAfterAuth(res,isFreshLogin,fromCache){
   AUTH.memberNo=res.memberNo||'';
   S.me=res.me||null;
-  S.cards=Array.isArray(res.cards)?res.cards:[];
-  S.isAdmin=!!res.isAdmin;S.pending=Number(res.unread)||0;
+  if(!(res.scanResult&&res.scanResult.attendance&&S.cards.length))S.cards=Array.isArray(res.cards)?res.cards:[];
+  S.isAdmin=!!res.isAdmin;if(res.unread>=0)S.pending=Number(res.unread)||0;
   {const es=res.eventState||{};S.isOrganizer=!!es.organizer;S.attEvent=es.mode||''}
+  if(!fromCache){saveBoot(res);if(res.unread<0)loadPending()}
   if(pendingScan&&res.scanResult){
     markInc(pendingScan.val);
     try{history.replaceState(null,'',location.pathname)}catch(e){}
@@ -785,36 +790,89 @@ function refreshCards(){
 }
 /* ---- カメラ読み取り ---- */
 const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
-function stopCam(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+let camBusy=false,camSeq=0;
+function killStream(){cancelAnimationFrame(raf);if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+function stopCam(){camSeq++;camBusy=false;killStream()}
 const CAM_HELP_BLOCKED='このブラウザではカメラを使えません。「写真を撮って読み取る」か、端末標準のカメラアプリで相手のQRを読んでください。';
 function camBlocked(){try{const pp=document.permissionsPolicy||document.featurePolicy;if(pp&&pp.allowsFeature)return !pp.allowsFeature('camera')}catch(e){}return false}
+function camErrMsg(e){
+  const n=(e&&e.name)||'';
+  const base=(n==='NotAllowedError'||n==='SecurityError')?(camBlocked()?CAM_HELP_BLOCKED:'カメラが許可されていません。アドレスバー付近の設定（サイトの権限）でカメラを「許可」にして、ページを再読み込みしてください')
+    :(n==='NotFoundError'||n==='OverconstrainedError')?'カメラが見つかりません。「写真を撮って読み取る」を使ってください'
+    :(n==='NotReadableError'||n==='AbortError')?'カメラを開けません。他のアプリやタブがカメラを使っている可能性があります。閉じてからもう一度お試しください'
+    :n==='NoVideoError'?'カメラの映像を取得できません。もう一度お試しください。改善しない場合はページを再読み込みしてください'
+    :'カメラを起動できません。「写真を撮って読み取る」を使ってください';
+  return base+(n?'（'+n+'）':'');
+}
+/* ---- 出席受付中の連続読み取り: 1件ごとにサーバーの返事を待たず、次のQRをすぐ読める ---- */
+const attSeen={};let attLog=[];
+function beep(){
+  try{if(navigator.vibrate)navigator.vibrate(35)}catch(e){}
+  try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ac=beep.ac||(beep.ac=new AC());if(ac.state==='suspended')ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.09)}catch(e){}
+}
+function renderAtt(){
+  const el=$('#attInfo');if(!el)return;
+  el.innerHTML=attLog.length?attLog.slice(0,5).map(x=>`<div class="attrow ${x.s}">${x.s==='ok'?'✔':x.s==='ng'?'✖':'…'} ${esc(x.txt)}</div>`).join(''):'<div class="attrow">読み取ると、ここに出席が表示されます</div>';
+}
+function attScan(tk){
+  if(!hasGas())return 'cont';
+  const now=Date.now();
+  if(attSeen[tk]&&now-attSeen[tk]<6000)return 'cont';   /* 同じQRを連続で拾わない */
+  attSeen[tk]=now;beep();
+  const it={s:'wait',txt:'読み取りました。確認中…'};attLog.unshift(it);renderAtt();
+  const cm=$('#cmsg');if(cm)cm.textContent='読み取りました。次のQRをどうぞ';
+  const done=(s,txt,retry)=>{it.s=s;it.txt=txt;if(retry)delete attSeen[tk];renderAtt()};
+  google.script.run
+    .withSuccessHandler(res=>{
+      if(res&&res.authError){handleAuthErr(res);return}
+      if(!res||!res.ok){done('ng',(res&&res.error)||'登録できませんでした',true);return}
+      if(res.attendance){done('ok',res.already?`${res.name} さん（出席済み・計${res.count}人）`:`${res.name} さん（${res.count}人目）`);return}
+      S.attEvent='';done('ng','受付モードが解除されていたため、名刺交換として保存されました',true);
+    })
+    .withFailureHandler(()=>done('ng','通信に失敗しました。もう一度読み取ってください',true))
+    .addExchangeByToken(AUTH.token,tk);
+  return 'cont';
+}
 function initScan(){
   const b=$('#camBtn'),f1=$('#fi'),f2=$('#fi2'),msg=$('#cmsg');
   if(!b)return;
   f1.onchange=readFile;f2.onchange=readFile;b.onclick=startCam;
+  renderAtt();
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)||camBlocked()){
     b.style.display='none';msg.textContent=CAM_HELP_BLOCKED;return;
   }
-  /* すでに許可済みの端末だけ自動で起動（許可画面はボタンを押した時に出します） */
+  /* すでに許可済みの端末だけ自動で起動（許可画面はボタンを押した時に出ます） */
   try{navigator.permissions.query({name:'camera'}).then(p=>{if(p.state==='granted'&&cur==='scan')startCam()}).catch(()=>{})}catch(e){}
 }
 async function startCam(){
-  const v=$('#v'),msg=$('#cmsg'),b=$('#camBtn');if(!v)return;
-  stopCam();b.disabled=true;msg.textContent='カメラの許可をお願いします…';
+  const v=$('#v'),msg=$('#cmsg'),b=$('#camBtn');if(!v||!b)return;
+  if(stream&&v.srcObject)return;      /* 起動済み */
+  if(camBusy)return;                  /* 起動中の二重実行を防ぐ（自動起動とボタンが重なると映像が止まっていた） */
+  camBusy=true;const my=++camSeq;
+  b.disabled=true;b.textContent='カメラを起動中…';
+  msg.textContent='カメラを起動しています…（許可画面が出たら「許可」を選んでください）';
   try{
-    const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-    if(cur!=='scan'){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;v.setAttribute('playsinline','');v.muted=true;v.srcObject=s;await v.play();
-    b.style.display='none';msg.textContent='QRコードを枠に合わせてください';tick();
+    let s;
+    try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+    catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;s=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
+    if(cur!=='scan'||my!==camSeq){s.getTracks().forEach(t=>t.stop());return}
+    stream=s;v.setAttribute('playsinline','');v.muted=true;v.srcObject=s;
+    const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{});
+    let ok=false;
+    for(let i=0;i<60&&my===camSeq;i++){if(v.videoWidth>0&&v.readyState>=2){ok=true;break}await new Promise(r=>setTimeout(r,100))}
+    if(my!==camSeq)return;
+    if(!ok){const e=new Error('no video');e.name='NoVideoError';throw e}
+    b.style.display='none';
+    msg.textContent=S.attEvent?'QRコードを枠に合わせてください（続けて読み取れます）':'QRコードを枠に合わせてください';
+    tick();
   }catch(e){
-    stopCam();b.disabled=false;b.textContent='もう一度カメラを起動する';
-    const n=e&&e.name;
-    msg.textContent=n==='NotFoundError'?'カメラが見つかりません。「写真を撮って読み取る」を使ってください':(n==='NotAllowedError'||n==='SecurityError')?(camBlocked()?CAM_HELP_BLOCKED:'カメラが許可されませんでした。ブラウザの設定で許可するか、「写真を撮って読み取る」を使ってください'):'カメラを起動できません。「写真を撮って読み取る」を使ってください';
-  }
+    if(my===camSeq){killStream();b.disabled=false;b.style.display='';b.textContent='もう一度カメラを起動する';msg.textContent=camErrMsg(e)}
+  }finally{if(my===camSeq)camBusy=false}
 }
 function tick(){const v=$('#v');if(!v||!stream||scanBusy)return;
-  if(v.readyState===4&&v.videoWidth){const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);
-   const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(r&&r.data&&got(r.data))return}
+  try{if(v.readyState>=2&&v.videoWidth){const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);
+   const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(r&&r.data&&got(r.data)===true)return}}catch(e){const c=$('#cmsg');if(c&&!tick.w){tick.w=1;c.textContent='QRの読み取り機能を読み込めませんでした。通信状況を確認して、ページを再読み込みしてください'}console.error(e)}
   raf=requestAnimationFrame(tick)}
 function retryScan(msgText){
   const cm=$('#cmsg');if(cm&&msgText)cm.textContent=msgText;
@@ -850,7 +908,7 @@ function got(t){
   const qm=/[?&]q=([a-f0-9]{12})(?:&|#|$)/i.exec(raw)||/^DM:([a-f0-9]{12})$/i.exec(raw);
   const cm=/[?&]c=([A-Za-z0-9_-]+)/.exec(raw);
   const legacyRaw=cm?cm[1]:(/^[A-Za-z0-9_-]{20,}$/.test(raw)?raw:'');
-  if(qm&&S.attEvent&&lastAtt.t===qm[1].toLowerCase()&&Date.now()-lastAtt.ts<5000)return true;
+  if(qm&&S.attEvent)return attScan(qm[1].toLowerCase());
   if(!qm&&!legacyRaw){
     const m=$('#cmsg');if(m)m.textContent='この名刺のQRではありません';return false;
   }
@@ -925,27 +983,54 @@ document.addEventListener('click',e=>{
   const f=e.target.closest('#flip');if(f&&!e.target.closest('a,.sns')){f.classList.toggle('on');return}
   const t=e.target.closest('.tile');if(t)openDetail(+t.dataset.i);
 });
+const BOOT_KEY='denshi-meishi.boot';
+function saveBoot(res){
+  if(!res||!res.ok||!res.memberNo)return;
+  try{
+    let cards=res.cards;
+    if(res.scanResult&&res.scanResult.attendance){const o=loadBoot();if(o&&o.memberNo===res.memberNo)cards=o.cards}
+    localStorage.setItem(BOOT_KEY,JSON.stringify({memberNo:res.memberNo,me:res.me,cards:cards,isAdmin:!!res.isAdmin,eventState:res.eventState||{}}));
+  }catch(e){}
+}
+function loadBoot(){try{const c=JSON.parse(localStorage.getItem(BOOT_KEY)||'null');return c&&c.memberNo?c:null}catch(e){return null}}
+function clearBoot(){try{localStorage.removeItem(BOOT_KEY)}catch(e){}}
+function loadPending(){
+  if(!AUTH.token||!hasGas())return;
+  google.script.run.withSuccessHandler(r=>{if(r&&r.ok){S.pending=r.pending||0;updateNav()}}).withFailureHandler(()=>{}).getPending(AUTH.token);
+}
+/* 画面を表示済みのまま、サーバーの最新情報を静かに反映する */
+function applyBoot(res){
+  S.me=res.me||null;
+  if(Array.isArray(res.cards))S.cards=res.cards;
+  S.isAdmin=!!res.isAdmin;
+  {const es=res.eventState||{};S.isOrganizer=!!es.organizer;S.attEvent=es.mode||''}
+  saveBoot(res);updateNav();
+  if(res.unread<0)loadPending();
+  if(cur==='home'||cur==='welcome')go(S.me?'home':(S.cards.length?'list':'welcome'));
+}
 function startBootstrap(){
-  go('loading');
   if(!hasGas()){go('login');return}
+  const c=loadBoot();
+  const shown=!!(c&&c.me);
+  if(shown){
+    AUTH.memberNo=c.memberNo;
+    routeAfterAuth({ok:true,memberNo:c.memberNo,me:c.me,cards:c.cards,isAdmin:c.isAdmin,eventState:c.eventState,unread:-1},false,true);
+    if(pendingScan)toast('QRコードを処理しています…');
+  }else go('loading');
+  const failUi=msg=>{
+    const lm=$('#loadMsg'),la=$('#loadActs');
+    if(lm)lm.textContent=msg;
+    if(la)la.innerHTML='<button class="btn pri" id="retryBoot">再試行</button><div class="subbar" style="justify-content:center;margin-top:8px"><button class="sublink" type="button" data-logout="1">ログイン画面へ</button></div>';
+    const rb=$('#retryBoot');if(rb)rb.onclick=startBootstrap;
+  };
   google.script.run
     .withSuccessHandler(res=>{
-      if(res&&res.authError){setTok('');go('login');return}
-      if(!res||!res.ok){
-        const lm=$('#loadMsg'),la=$('#loadActs');
-        if(lm)lm.textContent=(res&&res.error)||'読み込みに失敗しました';
-        if(la)la.innerHTML='<button class="btn pri" id="retryBoot">再試行</button><div class="subbar" style="justify-content:center;margin-top:8px"><button class="sublink" type="button" data-logout="1">ログイン画面へ</button></div>';
-        const rb=$('#retryBoot');if(rb)rb.onclick=startBootstrap;
-        return;
-      }
+      if(res&&res.authError){clearBoot();setTok('');go('login');return}
+      if(!res||!res.ok){if(shown)toast((res&&res.error)||'読み込みに失敗しました');else failUi((res&&res.error)||'読み込みに失敗しました');return}
+      if(shown&&!res.scanResult){applyBoot(res);return}
       routeAfterAuth(res,false);
     })
-    .withFailureHandler(()=>{
-      const lm=$('#loadMsg'),la=$('#loadActs');
-      if(lm)lm.textContent='通信に失敗しました';
-      if(la)la.innerHTML='<button class="btn pri" id="retryBoot">再試行</button><div class="subbar" style="justify-content:center;margin-top:8px"><button class="sublink" type="button" data-logout="1">ログイン画面へ</button></div>';
-      const rb=$('#retryBoot');if(rb)rb.onclick=startBootstrap;
-    })
+    .withFailureHandler(()=>{if(shown)toast('通信に失敗しました（前回の内容を表示しています）');else failUi('通信に失敗しました')})
     .bootstrap(AUTH.token,pendingScan);
 }
 const qs=new URLSearchParams(location.search);
