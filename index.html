@@ -146,6 +146,10 @@ nav.six button{font-size:9.5px;letter-spacing:-.03em}
 .pk span{font-size:14px}.pk small{display:block;color:#5a6392;font-size:11px}
 .attb{padding:10px 12px;border-radius:12px;background:#eceef6;font-size:13px;line-height:1.5;text-align:center}
 .attb.on{background:#fff3cd;color:#7a5a00;font-weight:700}
+.bz{position:fixed;inset:0;z-index:70;background:#0b1233d9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font-size:17px;font-weight:700;text-align:center;padding:0 24px}
+.bz i{width:46px;height:46px;border:4px solid #ffffff44;border-top-color:#fff;border-radius:50%;animation:bzrot .8s linear infinite}
+.bz small{font-size:12px;font-weight:400;opacity:.85;min-height:16px}
+@keyframes bzrot{to{transform:rotate(360deg)}}
 .attlog{width:min(88vw,340px);display:flex;flex-direction:column;gap:5px;font-size:13px}
 .attrow{padding:8px 11px;border-radius:10px;background:#eef1fb;text-align:left;line-height:1.4}
 .attrow.ok{background:#e3f5e8;color:#14672b;font-weight:700}
@@ -174,9 +178,9 @@ nav.six button{font-size:9.5px;letter-spacing:-.03em}
 </nav></div><div id="toast"></div>
 <script>
 /* ★ここだけ設定: GASをデプロイした「ウェブアプリのURL」（…/exec で終わるURL） */
-const API_URL='https://script.google.com/macros/s/AKfycby_cQc1T1kwPrmQ-BLSzdGdETC_GXPl6VcSh3BX68UUw9MgIG3n-zSgjHb8YwEFxMVcKw/exec';
+const API_URL='';
 /* QRに入れるURLは、このページ自身のURLを自動で使います（設定不要） */
-const BASE=(/^https?:$/.test(location.protocol)?location.origin+location.pathname:''), INCOMING_Q='', INCOMING_C='', SCANNER='';
+const BASE=(/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):''), INCOMING_Q='', INCOMING_C='', SCANNER='';
 /* GASとの通信（fetch）。以降のコードは従来どおり google.script.run で呼べます */
 async function gasApi(fn,args){
   if(!API_URL)throw new Error('API_URL が未設定です');
@@ -284,10 +288,10 @@ function qrHtml(m){
   if(typeof qrcode==='undefined')return '<p style="font-size:12px">QR生成機能を読み込めませんでした。通信環境を確認して再読み込みしてください</p>';
   const payload=appUrl()?appUrl()+'?q='+m.qrToken:'DM:'+m.qrToken;
   try{
-    const q=qrcode(0,'M');
+    const q=qrcode(0,'L');
     q.addData(payload);
     q.make();
-    return `<img src="${q.createDataURL(payload.length<150?8:6,2)}" alt="QR">`;
+    return `<img src="${q.createDataURL(payload.length<150?8:6,4)}" alt="QR">`;
   }catch(e){
     return '<p style="font-size:12px">QRの作成に失敗しました</p>';
   }
@@ -805,6 +809,16 @@ function camErrMsg(e){
   return base+(n?'（'+n+'）':'');
 }
 /* ---- 出席受付中の連続読み取り: 1件ごとにサーバーの返事を待たず、次のQRをすぐ読める ---- */
+let bzT1=0,bzT2=0;
+function busyHide(){clearTimeout(bzT1);clearTimeout(bzT2);const e=$('#bz');if(e)e.remove()}
+function busyShow(text,onTimeout){
+  busyHide();
+  const e=document.createElement('div');e.className='bz';e.id='bz';
+  e.innerHTML='<i></i><div>'+esc(text)+'</div><small id="bzs"></small>';
+  document.body.appendChild(e);
+  bzT1=setTimeout(()=>{const s=$('#bzs');if(s)s.textContent='時間がかかっています。そのままお待ちください'},6000);
+  bzT2=setTimeout(()=>{busyHide();toast('読み込みに時間がかかっています。もう一度お試しください');if(onTimeout)onTimeout()},25000);
+}
 const attSeen={};let attLog=[];
 function beep(){
   try{if(navigator.vibrate)navigator.vibrate(35)}catch(e){}
@@ -819,7 +833,7 @@ function attScan(tk){
   if(!hasGas())return 'cont';
   const now=Date.now();
   if(attSeen[tk]&&now-attSeen[tk]<6000)return 'cont';   /* 同じQRを連続で拾わない */
-  attSeen[tk]=now;beep();
+  attSeen[tk]=now;attLast=now;beep();
   const it={s:'wait',txt:'読み取りました。確認中…'};attLog.unshift(it);renderAtt();
   const cm=$('#cmsg');if(cm)cm.textContent='読み取りました。次のQRをどうぞ';
   const done=(s,txt,retry)=>{it.s=s;it.txt=txt;if(retry)delete attSeen[tk];renderAtt()};
@@ -854,7 +868,7 @@ async function startCam(){
   msg.textContent='カメラを起動しています…（許可画面が出たら「許可」を選んでください）';
   try{
     let s;
-    try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+    try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},advanced:[{focusMode:'continuous'}]},audio:false})}
     catch(e1){if(e1&&(e1.name==='NotAllowedError'||e1.name==='SecurityError'))throw e1;s=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
     if(cur!=='scan'||my!==camSeq){s.getTracks().forEach(t=>t.stop());return}
     stream=s;v.setAttribute('playsinline','');v.muted=true;v.srcObject=s;
@@ -865,14 +879,50 @@ async function startCam(){
     if(!ok){const e=new Error('no video');e.name='NoVideoError';throw e}
     b.style.display='none';
     msg.textContent=S.attEvent?'QRコードを枠に合わせてください（続けて読み取れます）':'QRコードを枠に合わせてください';
+    scanStart=Date.now();seenAny=0;scanCnt=0;lastDec=0;
     tick();
   }catch(e){
     if(my===camSeq){killStream();b.disabled=false;b.style.display='';b.textContent='もう一度カメラを起動する';msg.textContent=camErrMsg(e)}
   }finally{if(my===camSeq)camBusy=false}
 }
-function tick(){const v=$('#v');if(!v||!stream||scanBusy)return;
-  try{if(v.readyState>=2&&v.videoWidth){const k=Math.min(1,640/v.videoWidth);cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);
-   const r=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(r&&r.data&&got(r.data)===true)return}}catch(e){const c=$('#cmsg');if(c&&!tick.w){tick.w=1;c.textContent='QRの読み取り機能を読み込めませんでした。通信状況を確認して、ページを再読み込みしてください'}console.error(e)}
+/* QRの探し方: 毎回違う大きさで解析する（縮小・中央を等倍・反転も）。ぼけ・ノイズ・画面のモアレに強くなる */
+const SCALES=[{m:640},{c:1},{m:960},{m:480},{c:1,inv:1},{m:800,inv:1}];
+let scanI=0,scanCnt=0,lastDec=0,scanStart=0,seenAny=0,attLast=0,bd=null,bdPending=false;
+function decodeFrame(v){
+  const vw=v.videoWidth,vh=v.videoHeight,st=SCALES[scanI++%SCALES.length];
+  let sx=0,sy=0,sw=vw,sh=vh;
+  if(st.c){sx=Math.floor(vw*.15);sy=Math.floor(vh*.1);sw=Math.floor(vw*.7);sh=Math.floor(vh*.8)}
+  const k=st.c?Math.min(1,1280/sw):Math.min(1,st.m/sw);
+  const w=Math.max(1,Math.round(sw*k)),hh=Math.max(1,Math.round(sh*k));
+  if(cv.width!==w)cv.width=w;if(cv.height!==hh)cv.height=hh;
+  cx.imageSmoothingQuality='high';
+  cx.drawImage(v,sx,sy,sw,sh,0,0,w,hh);
+  const r=jsQR(cx.getImageData(0,0,w,hh).data,w,hh,{inversionAttempts:st.inv?'attemptBoth':'dontInvert'});
+  return r&&r.data?r.data:'';
+}
+function seen(raw){seenAny=Date.now();return got(raw)}
+function statusUpdate(){
+  if(scanCnt%5!==0||scanBusy)return;
+  const c=$('#cmsg');if(!c)return;
+  if(S.attEvent&&Date.now()-attLast<2500)return;
+  const idle=Date.now()-(seenAny||scanStart);
+  c.textContent=idle>7000?'見つかりません。QRに近づける・明るくする・相手の画面の明るさを上げてみてください':'QRを探しています'+'・'.repeat(1+(scanCnt/5)%3);
+}
+function tick(){
+  const v=$('#v');if(!v||!stream||scanBusy)return;
+  const now=performance.now();
+  try{
+    if(now-lastDec>=100&&v.readyState>=2&&v.videoWidth){
+      lastDec=now;scanCnt++;
+      if(bd===null){try{bd='BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):false}catch(e){bd=false}}
+      if(bd&&!bdPending){
+        bdPending=true;
+        bd.detect(v).then(rs=>{bdPending=false;const raw=rs&&rs[0]&&rs[0].rawValue;if(raw&&stream&&!scanBusy)seen(raw)}).catch(()=>{bdPending=false;bd=false});
+      }
+      if(!bd||scanCnt%3===0){const raw=decodeFrame(v);if(raw&&seen(raw)===true)return}
+      statusUpdate();
+    }
+  }catch(e){const c=$('#cmsg');if(c&&!tick.w){tick.w=1;c.textContent='QRの読み取り機能を読み込めませんでした。通信状況を確認して、ページを再読み込みしてください'}console.error(e)}
   raf=requestAnimationFrame(tick)}
 function retryScan(msgText){
   const cm=$('#cmsg');if(cm&&msgText)cm.textContent=msgText;
@@ -885,6 +935,7 @@ function retryScan(msgText){
   },1500);
 }
 function finishExchange(res){
+  busyHide();
   if(cur!=='scan'){scanBusy=false;return}
   if(handleAuthErr(res)){scanBusy=false;return}
   if(!res||!res.ok){
@@ -915,10 +966,11 @@ function got(t){
   if(!hasGas()){toast('接続先（API_URL）が未設定です');return false}
   scanBusy=true;curTok=qm?qm[1].toLowerCase():'';
   const m=$('#cmsg');if(m)m.textContent='名刺データを取得中…';
-  toast('名刺データを取得中…');
+  busyShow('名刺を読み込み中…',()=>{if(cur==='scan'&&stream)retryScan('時間がかかっています。もう一度読み取ってください');else scanBusy=false});
   const runner=google.script.run
     .withSuccessHandler(finishExchange)
     .withFailureHandler(()=>{
+      busyHide();
       if(cur!=='scan'){scanBusy=false;return}
       toast('通信に失敗しました。少し待ってから再度お試しください');
       retryScan('通信に失敗しました。もう一度読み取ってください');
@@ -1015,8 +1067,8 @@ function startBootstrap(){
   if(shown){
     AUTH.memberNo=c.memberNo;
     routeAfterAuth({ok:true,memberNo:c.memberNo,me:c.me,cards:c.cards,isAdmin:c.isAdmin,eventState:c.eventState,unread:-1},false,true);
-    if(pendingScan)toast('QRコードを処理しています…');
   }else go('loading');
+  if(pendingScan)busyShow(c&&c.eventState&&c.eventState.mode?'出席を登録しています…':'名刺を読み込み中…');
   const failUi=msg=>{
     const lm=$('#loadMsg'),la=$('#loadActs');
     if(lm)lm.textContent=msg;
@@ -1025,12 +1077,13 @@ function startBootstrap(){
   };
   google.script.run
     .withSuccessHandler(res=>{
+      busyHide();
       if(res&&res.authError){clearBoot();setTok('');go('login');return}
       if(!res||!res.ok){if(shown)toast((res&&res.error)||'読み込みに失敗しました');else failUi((res&&res.error)||'読み込みに失敗しました');return}
       if(shown&&!res.scanResult){applyBoot(res);return}
       routeAfterAuth(res,false);
     })
-    .withFailureHandler(()=>{if(shown)toast('通信に失敗しました（前回の内容を表示しています）');else failUi('通信に失敗しました')})
+    .withFailureHandler(()=>{busyHide();if(shown)toast('通信に失敗しました（前回の内容を表示しています）');else failUi('通信に失敗しました')})
     .bootstrap(AUTH.token,pendingScan);
 }
 const qs=new URLSearchParams(location.search);
