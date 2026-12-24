@@ -147,6 +147,11 @@ nav.six button{font-size:9.5px;letter-spacing:-.03em}
 .pk span{font-size:14px}.pk small{display:block;color:#5a6392;font-size:11px}
 .attb{padding:10px 12px;border-radius:12px;background:#eceef6;font-size:13px;line-height:1.5;text-align:center}
 .attb.on{background:#fff3cd;color:#7a5a00;font-weight:700}
+.ver{margin:10px 0 0;text-align:center;font-size:10px;color:#9aa2c8;letter-spacing:.05em}
+.diag{width:min(88vw,340px);text-align:center;font-size:10px;color:#8a92b8;min-height:13px}
+.macts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.macts .btn{width:100%}
+.rgrow{border:0;width:100%;text-align:left;font-family:inherit;cursor:pointer;color:#111}
 .qrbig{background:#fff;border-radius:18px;padding:12px}
 .qrbig img{width:100%;display:block;image-rendering:pixelated}
 .bz{position:fixed;inset:0;z-index:70;background:#0b1233d9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;font-size:17px;font-weight:700;text-align:center;padding:0 24px}
@@ -181,7 +186,9 @@ nav.six button{font-size:9.5px;letter-spacing:-.03em}
 </nav></div><div id="toast"></div>
 <script>
 /* ★ここだけ設定: GASをデプロイした「ウェブアプリのURL」（…/exec で終わるURL） */
-const API_URL='https://script.google.com/macros/s/AKfycby_cQc1T1kwPrmQ-BLSzdGdETC_GXPl6VcSh3BX68UUw9MgIG3n-zSgjHb8YwEFxMVcKw/exec';
+/* バージョン: 大きな変更=左の数字+1(他は0) / 機能追加=真ん中+1(右は0) / 修正=右+1 */
+const APP_VERSION='1.1.0';
+const API_URL='';
 /* QRに入れるURLは、このページ自身のURLを自動で使います（設定不要） */
 const BASE=(/^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,''):''), INCOMING_Q='', INCOMING_C='', SCANNER='';
 /* GASとの通信（fetch）。以降のコードは従来どおり google.script.run で呼べます */
@@ -319,8 +326,8 @@ edit:()=>{const m=S.me||{kind:'成　員'};let i=0;const t=(id,l,v,ph,ty)=>`<div
  const ks=()=>`<div style="--i:${i++}"><label>区分</label><select id="kind">${kl.map(k=>`<option value="${k}"${k===ksel?' selected':''}>${k}</option>`).join('')}</select><div class="hint" style="margin-top:4px">成員番号が${String(AUTH.memberNo).length}桁の方の選択肢です</div></div>`;
  const gs=()=>`<div style="--i:${i++}"><label>学年</label><select id="grade"><option value="">選択しない（表示しない）</option>${GRADES.map(g=>`<option value="${g}"${g===gv?' selected':''}>${g}</option>`).join('')}</select><div class="hint" id="gradeHint" style="margin-top:4px"></div></div>`;
  const sc=(id,l,st,v,ph)=>`<div style="--i:${i++}"><label>${l}</label><div style="display:flex;gap:20px;margin-bottom:6px"><label class="chk"><input type="checkbox" id="${id}Gr"${st==='grad'?' checked':''}>卒業</label><label class="chk"><input type="checkbox" id="${id}In"${st==='in'?' checked':''}>在学中</label></div><input type="text" id="${id}" value="${esc(v)}" placeholder="${ph}" ${st?'':'disabled'}></div>`;
- return `<section class="scr">${hd('情報を変更')}<div class="form">${ks()+t('role','役職',m.role,'副事務局長 / 県央東ブロック長')+t('name','名前',m.name,'江川 翔太')+t('block','地域ブロック',m.block,'県央東ブロック')+t('joined','加入日',m.joined,'','date')+gs()}<h3>学歴（チェックしたものだけ名刺に載ります）</h3>${sc('uni','大学',m.uniSt,m.uni,'成城大学法学部')+sc('high','高校',m.highSt,m.high,'県立座間高等学校')+t('mid','中学',m.mid,'座間市立西中学校')}<h3>リンク（ユーザー名を入れると自動でリンクになります）</h3>${t('ig','Instagram ユーザー名',m.ig,'例: taro_123')+t('x','X ユーザー名',m.x,'例: taro_123')+t('yt','YouTube ユーザー名（ハンドル）',m.yt,'例: taro')+t('note','note ユーザー名',m.note,'例: taro')+t('hp','HP（URL）',m.hp,'https://…','url')}<button class="btn pri" id="saveBtn" style="--i:${i}">保存する</button><button class="btn dng" type="button" data-logout="1" style="--i:${i+1}">ログアウト（成員番号: ${esc(AUTH.memberNo)}）</button></div></section>`},
-scan:()=>`<section class="scr">${hd('読み取り')}${S.attEvent?`<div class="attb on" style="width:min(88vw,340px)">受付モード: ${esc(S.attEvent)}<br>読み取ると出席登録になります（名刺交換は停止中）</div>`:''}<div class="cam"><video id="v" playsinline muted></video><div class="frame"><i></i></div><div class="cmsg" id="cmsg">下の「カメラを起動する」を押してください</div></div><button class="btn pri" id="camBtn" type="button">カメラを起動する</button><label class="btn">写真を撮って読み取る<input type="file" id="fi" accept="image/*" capture="environment" hidden></label><label class="btn">保存した写真から読み取る<input type="file" id="fi2" accept="image/*" hidden></label>${SCANNER?`<a class="btn" href="${esc(SCANNER)}?app=${encodeURIComponent(appUrl())}" target="_top">別ページのカメラで読み取る</a>`:''}${S.attEvent?'<div class="attlog" id="attInfo"></div><button class="btn" type="button" data-go="event">出席者一覧を見る</button>':''}<div class="hint" id="camHelp" style="width:min(88vw,340px);text-align:center;line-height:1.6">カメラの許可画面が出た場合は「許可」を選んでください。出ない・使えない場合は、ブラウザの設定（サイトの権限）でカメラを許可するか、「写真を撮って読み取る」、または端末標準のカメラアプリで相手のQRを読んでください（サイトが開き、ログインすると名刺が自動で追加されます）。読み取れないときは、相手に名刺の裏面のQRをタップして大きく表示してもらい、20〜30cmの距離で試してください</div></section>`,
+ return `<section class="scr">${hd('情報を変更')}<div class="form">${ks()+t('role','役職',m.role,'副事務局長 / 県央東ブロック長')+t('name','名前',m.name,'江川 翔太')+t('block','地域ブロック',m.block,'県央東ブロック')+t('joined','加入日',m.joined,'','date')+gs()}<h3>学歴（チェックしたものだけ名刺に載ります）</h3>${sc('uni','大学',m.uniSt,m.uni,'成城大学法学部')+sc('high','高校',m.highSt,m.high,'県立座間高等学校')+t('mid','中学',m.mid,'座間市立西中学校')}<h3>リンク（ユーザー名を入れると自動でリンクになります）</h3>${t('ig','Instagram ユーザー名',m.ig,'例: taro_123')+t('x','X ユーザー名',m.x,'例: taro_123')+t('yt','YouTube ユーザー名（ハンドル）',m.yt,'例: taro')+t('note','note ユーザー名',m.note,'例: taro')+t('hp','HP（URL）',m.hp,'https://…','url')}<button class="btn pri" id="saveBtn" style="--i:${i}">保存する</button><button class="btn dng" type="button" data-logout="1" style="--i:${i+1}">ログアウト（成員番号: ${esc(AUTH.memberNo)}）</button><div class="ver">${APP_VERSION}</div></div></section>`},
+scan:()=>`<section class="scr">${hd('読み取り')}${S.attEvent?`<div class="attb on" style="width:min(88vw,340px)">受付モード: ${esc(S.attEvent)}<br>読み取ると出席登録になります（名刺交換は停止中）</div>`:''}<div class="cam"><video id="v" playsinline muted></video><div class="frame"><i></i></div><div class="cmsg" id="cmsg">下の「カメラを起動する」を押してください</div></div><div class="diag" id="scanDiag"></div><button class="btn pri" id="camBtn" type="button">カメラを起動する</button><label class="btn">写真を撮って読み取る<input type="file" id="fi" accept="image/*" capture="environment" hidden></label><label class="btn">保存した写真から読み取る<input type="file" id="fi2" accept="image/*" hidden></label>${SCANNER?`<a class="btn" href="${esc(SCANNER)}?app=${encodeURIComponent(appUrl())}" target="_top">別ページのカメラで読み取る</a>`:''}${S.attEvent?'<div class="attlog" id="attInfo"></div><button class="btn" type="button" data-go="event">出席者一覧を見る</button>':''}<div class="hint" id="camHelp" style="width:min(88vw,340px);text-align:center;line-height:1.6">カメラの許可画面が出た場合は「許可」を選んでください。出ない・使えない場合は、ブラウザの設定（サイトの権限）でカメラを許可するか、「写真を撮って読み取る」、または端末標準のカメラアプリで相手のQRを読んでください（サイトが開き、ログインすると名刺が自動で追加されます）。読み取れないときは、相手に名刺の裏面のQRをタップして大きく表示してもらい、30〜50cmの距離で試してください（PCのWebカメラはピント固定のため、近すぎるとぼけます）</div></section>`,
 list:()=>`<section class="scr">${hd('名刺一覧')}${S.cards.length?`<div class="grid">${S.cards.map((c,i)=>`<button class="tile" data-i="${i}" style="--i:${i}"><img src="${LOGO}" alt=""><b>${esc(c.name)}</b><span>${esc(c.role)}<br>${esc(c.block)}</span></button>`).join('')}</div>`:'<p class="hint" style="margin-top:60px">まだ名刺がありません。QRを読み取ると追加されます</p>'}</section>`};
 V.news=()=>`<section class="scr">${hd('お知らせ')}<div class="alist" id="newsList"><p class="hint" style="text-align:center;margin-top:50px">読み込み中…</p></div></section>`;
 V.admin=()=>`<section class="scr">${hd('管理')}<div class="seg"><button type="button" data-at="new" class="${S.adminTab==='new'?'on':''}">新規配信</button><button type="button" data-at="list" class="${S.adminTab==='list'?'on':''}">配信済み</button><button type="button" data-at="event" class="${S.adminTab==='event'?'on':''}">イベント</button><button type="button" data-at="reg" class="${S.adminTab==='reg'?'on':''}">名刺登録</button></div><div class="hint" style="width:min(92vw,380px);word-break:break-all;line-height:1.6">QRのリンク先: ${appUrl()?esc(appUrl())+'?q=（各人のコード）':'<b style="color:#c0262d">取得できていません</b>'}<br>このページのURLが自動で使われます。各人のコードは名刺データの「QRトークン」列に保存されています</div><div id="adminBody" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:14px"></div></section>`;
@@ -433,21 +440,51 @@ function renderNews(){
   el.innerHTML=items.length?items.map(i=>annRow(i,false)).join(''):'<p class="hint" style="text-align:center;margin-top:50px">お知らせはまだありません</p>';
   el.querySelectorAll('[data-aid]').forEach(b=>b.onclick=()=>showAnn(b.dataset.aid,false));
 }
+/* 画面ごとの前回データを端末に保存（開いた瞬間に表示し、裏で最新に更新するため） */
+const LS_PFX='denshi-meishi.c.';
+function lsSave(k,v){try{localStorage.setItem(LS_PFX+k,JSON.stringify(v))}catch(e){}}
+function lsLoad(k){try{return JSON.parse(localStorage.getItem(LS_PFX+k)||'null')}catch(e){return null}}
+function lsClear(){try{Object.keys(localStorage).filter(x=>x.indexOf(LS_PFX)===0).forEach(x=>localStorage.removeItem(x))}catch(e){}}
+const qcall=(fn,args,cb)=>{if(!hasGas()||!AUTH.token)return;google.script.run.withSuccessHandler(res=>{if(res&&res.ok)cb(res)}).withFailureHandler(()=>{})[fn](...args)};
+function markRead(){google.script.run.withSuccessHandler(()=>{}).withFailureHandler(()=>{}).markAnnouncementsRead(AUTH.token)}
 function loadNews(){
   if(!AUTH.token||!hasGas())return;
   google.script.run
     .withSuccessHandler(res=>{
       if(handleAuthErr(res))return;
-      const el=$('#newsList');if(cur!=='news'||!el)return;
-      if(!res||!res.ok){el.innerHTML=`<p class="hint" style="text-align:center;margin-top:50px">${esc((res&&res.error)||'読み込みに失敗しました')}</p>`;return}
-      S.news=res.items;S.pending=res.pending||0;syncEv(res.eventState);updateNav();renderNews();if($('#annOv'))showAnn($('#annOv').dataset.aid||'',false);
+      const el=$('#newsList');
+      if(!res||!res.ok){if(cur==='news'&&el&&!S.news)el.innerHTML=`<p class="hint" style="text-align:center;margin-top:50px">${esc((res&&res.error)||'読み込みに失敗しました')}</p>`;return}
+      if(!Array.isArray(res.items))return;
+      S.news=res.items;S.pending=res.pending||0;syncEv(res.eventState);updateNav();
+      lsSave('news',res.items.map(i=>Object.assign({},i,{unread:false})));
+      markRead();
+      if(cur!=='news'||!el)return;
+      renderNews();if($('#annOv'))showAnn($('#annOv').dataset.aid||'',false);
     })
-    .withFailureHandler(()=>{const el=$('#newsList');if(el)el.innerHTML='<p class="hint" style="text-align:center;margin-top:50px">通信に失敗しました。開き直してください</p>'})
+    .withFailureHandler(()=>{const el=$('#newsList');if(cur==='news'&&el&&!S.news)el.innerHTML='<p class="hint" style="text-align:center;margin-top:50px">通信に失敗しました。開き直してください</p>'})
     .getAnnouncements(AUTH.token);
 }
 function initNews(){
+  if(!S.news){const c=lsLoad('news');if(Array.isArray(c))S.news=c}
   if(S.news)renderNews();
   loadNews();
+}
+/* 起動後に、よく使う画面のデータを先に取得しておく（既読にはしない） */
+function prefetchAll(){
+  if(!AUTH.token||!hasGas())return;
+  qcall('getAnnouncements',[AUTH.token],res=>{
+    if(!Array.isArray(res.items))return;
+    S.news=res.items;lsSave('news',res.items);
+    if(cur!=='news'){S.pending=res.items.filter(i=>i.unread||i.pending).length;updateNav()}
+    syncEv(res.eventState);
+  });
+  if(S.isAdmin)qcall('adminOverview',[AUTH.token],res=>{if(!Array.isArray(res.events))return;S.adminData={events:res.events,registrants:res.registrants,selfNo:res.selfNo};lsSave('adm',S.adminData)});
+  if(S.isOrganizer)qcall('getMyEvents',[AUTH.token],res=>{
+    if(!Array.isArray(res.events)||!res.events.length)return;
+    S.evList=res.events;if(!res.events.find(e=>e.id===S.evId))S.evId=res.events[0].id;
+    const id=S.evId;
+    qcall('eventDetail',[AUTH.token,id],r2=>{if(id===S.evId){S.evData=r2;lsSave('ev',{list:S.evList,id:id,data:r2})}});
+  });
 }
 const localDT=d=>{const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 const audBox=id=>{const evs=(S.adminData&&S.adminData.events)||[];
@@ -556,23 +593,29 @@ function showOv(html,bind){
 }
 V.event=()=>`<section class="scr">${hd('イベント運営')}<div class="evb" id="evBody"><p class="hint" style="margin-top:50px">読み込み中…</p></div></section>`;
 function initEvent(){
+  if(!S.evData){const c=lsLoad('ev');if(c&&c.data&&c.data.event){S.evList=c.list||[];S.evId=c.id;S.evData=c.data}}
+  const known=!!(S.evData&&S.evData.event&&S.evId);
+  if(known){renderEv();loadEv()}                /* 分かっているイベントは、一覧の取得を待たずに並行して取得 */
   call('getMyEvents',[AUTH.token],res=>{
     if(cur!=='event')return;
     syncEv(res.eventState);
-    if(!res.events.length){toast('運営中のイベントはありません');go('home');return}
+    if(!res.events.length){S.evData=null;lsSave('ev',null);toast('運営中のイベントはありません');go('home');return}
     S.evList=res.events;
-    if(!res.events.find(e=>e.id===S.evId))S.evId=res.events[0].id;
-    loadEv();
-  },()=>{const el=$('#evBody');if(el)el.innerHTML='<p class="hint" style="margin-top:50px">読み込みに失敗しました</p>'});
+    if(!res.events.find(e=>e.id===S.evId)){S.evId=res.events[0].id;S.evData=null;loadEv()}
+    else if(!known)loadEv();
+  },()=>{const el=$('#evBody');if(el&&!known)el.innerHTML='<p class="hint" style="margin-top:50px">読み込みに失敗しました</p>'});
 }
 function loadEv(){
-  call('eventDetail',[AUTH.token,S.evId],res=>{
-    if(cur!=='event')return;
-    S.evData=res;renderEv();
+  const id=S.evId;
+  call('eventDetail',[AUTH.token,id],res=>{
+    if(id!==S.evId)return;
+    S.evData=res;lsSave('ev',{list:S.evList,id:id,data:res});
+    if(cur==='event')renderEv();
   });
 }
 function renderEv(){
   const el=$('#evBody');if(!el||!S.evData)return;
+  const keep={t:($('#evT')||{}).value||'',b:($('#evB')||{}).value||'',n:($('#evNo')||{}).value||''};   /* 入力中の文字を更新で消さない */
   const e=S.evData.event,a=S.evData.attendees,n=S.evData.notices;
   let h='';
   if((S.evList||[]).length>1)h+=`<div class="form"><label>イベントを選ぶ</label><select id="evSel">${S.evList.map(x=>`<option value="${esc(x.id)}"${x.id===S.evId?' selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`;
@@ -582,6 +625,7 @@ function renderEv(){
   h+=`<div class="form"><h3>出席者にお知らせを送る</h3><div><label>件名</label><input type="text" id="evT" maxlength="100"></div><div><label>本文</label><textarea id="evB" maxlength="3000"></textarea></div><button class="btn pri" type="button" id="evSend" style="width:100%">出席者にだけ送信</button><div class="hint">届くのは、出席登録済みの人だけです（送信後に出席登録した人にも届きます）</div>${n.length?`<div class="meta" style="margin-top:4px">送信済み: ${n.map(x=>esc(x.title)+'（'+esc(x.sentAt)+'）').join(' ／ ')}</div>`:''}</div>`;
   h+=`<div class="form"><button class="btn dng" type="button" id="evEnd" style="width:100%">イベントを終了</button><div class="hint">終了すると、この「イベント運営」メニューは消え、受付モードも解除されます。出席の記録は残ります</div></div>`;
   el.innerHTML=h;
+  if($('#evT')){$('#evT').value=keep.t;$('#evB').value=keep.b;$('#evNo').value=keep.n}
   const sel=$('#evSel');if(sel)sel.onchange=()=>{S.evId=sel.value;loadEv()};
   $('#evMode').onclick=()=>call('eventSetMode',[AUTH.token,S.evId,!e.mode],r=>{syncEv(r.eventState);toast(r.mode?'名刺交換を停止しました（出席受付中）':'名刺交換を再開しました');loadEv()});
   $('#evAdd').onclick=()=>{
@@ -603,9 +647,25 @@ function renderEv(){
 }
 function loadAdminData(cb){
   call('adminOverview',[AUTH.token],res=>{
-    S.adminData={events:res.events,registrants:res.registrants};
+    S.adminData={events:res.events,registrants:res.registrants,selfNo:res.selfNo};lsSave('adm',S.adminData);
     if(cb)cb();
   },()=>{const el=$('#adminBody');if(el&&!S.adminData)el.innerHTML='<p class="hint" style="margin-top:40px">読み込みに失敗しました</p>'});
+}
+/* 前回のデータを表示したまま、裏で最新に更新する（入力中のフォームは触らない） */
+function refreshAdminData(){
+  qcall('adminOverview',[AUTH.token],res=>{
+    if(!Array.isArray(res.events))return;
+    S.adminData={events:res.events,registrants:res.registrants,selfNo:res.selfNo};lsSave('adm',S.adminData);
+    if(cur!=='admin')return;
+    if(S.adminTab==='reg')renderRegs();
+    else if(S.adminTab==='event')drawEvList();
+  });
+}
+function drawEvList(){
+  const l=$('#evList');if(!l)return;
+  const ev=(S.adminData&&S.adminData.events)||[];
+  l.innerHTML=ev.length?ev.map(evRow).join(''):'<p class="hint" style="text-align:center">まだイベントはありません</p>';
+  l.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>showEvAdmin(b.dataset.ev));
 }
 function evRow(e){
   return `<button type="button" class="arow" data-ev="${esc(e.id)}"><div><span class="chip${e.active?' poll':''}">${e.active?'開催中':'終了'}</span><span class="chip gr">${e.count}人出席</span></div><b>${esc(e.name)}</b><span class="meta">運営者: ${e.organizers.map(o=>esc(o.name||o.no)).join('、')}</span><i class="chev">›</i></button>`;
@@ -613,7 +673,8 @@ function evRow(e){
 function renderAdminEvents(){
   const el=$('#adminBody');if(!el||cur!=='admin'||S.adminTab!=='event')return;
   const d=S.adminData||{events:[],registrants:[]};
-  el.innerHTML=`<div class="form"><h3>イベントを登録</h3><div><label>イベント名</label><input type="text" id="evName" maxlength="100" placeholder="例: 第10回 定時総会"></div><div><label>運営者を選ぶ（電子名刺を登録している人・複数可）</label><input type="text" id="evSearch" placeholder="名前・成員番号で絞り込み" style="margin-bottom:8px"><div class="pick" id="evPick"></div><div class="hint" id="evPickN"></div></div><button class="btn pri" type="button" id="evMake" style="width:100%">イベントを登録</button></div><div class="alist">${d.events.length?d.events.map(evRow).join(''):'<p class="hint" style="text-align:center">まだイベントはありません</p>'}</div><button class="btn" type="button" id="evRef">一覧を更新</button>`;
+  el.innerHTML=`<div class="form"><h3>イベントを登録</h3><div><label>イベント名</label><input type="text" id="evName" maxlength="100" placeholder="例: 第10回 定時総会"></div><div><label>運営者を選ぶ（電子名刺を登録している人・複数可）</label><input type="text" id="evSearch" placeholder="名前・成員番号で絞り込み" style="margin-bottom:8px"><div class="pick" id="evPick"></div><div class="hint" id="evPickN"></div></div><button class="btn pri" type="button" id="evMake" style="width:100%">イベントを登録</button></div><div class="alist" id="evList"></div><button class="btn" type="button" id="evRef">一覧を更新</button>`;
+  drawEvList();
   const sel=new Set(),pick=$('#evPick');
   const draw=()=>{
     const q=$('#evSearch').value.trim().toLowerCase();
@@ -633,7 +694,6 @@ function renderAdminEvents(){
     }));
   };
   $('#evRef').onclick=()=>{S.adminData=null;loadAdminData(renderAdminEvents)};
-  el.querySelectorAll('[data-ev]').forEach(b=>b.onclick=()=>showEvAdmin(b.dataset.ev));
 }
 function showEvAdmin(id){
   call('eventDetail',[AUTH.token,id],res=>{
@@ -646,21 +706,40 @@ function showEvAdmin(id){
     });
   });
 }
+function openMemberAct(r){
+  const self=r.no===((S.adminData&&S.adminData.selfNo)||AUTH.memberNo);
+  showOv(`<div class="ann"><span class="chip${r.admin?' poll':''}">${r.admin?'管理者':'一般'}</span><h4>${esc(r.name)}</h4><div class="meta">${esc(r.no)}　${esc(r.kind)}${r.role?'　'+esc(r.role):''}${r.block?'　'+esc(r.block):''}</div><div class="macts"><button class="btn" type="button" data-ma="${r.admin?'revokeAdmin':'grantAdmin'}"${self&&r.admin?' disabled':''}>${r.admin?'管理者権限を解除':'管理者権限を与える'}</button><button class="btn" type="button" data-ma="reset">名刺情報をリセット</button><button class="btn dng" type="button" data-ma="delete"${self?' disabled':''}>削除（名刺情報＋交換履歴）</button></div><div class="hint" style="margin-top:10px;line-height:1.6">・リセット: 名刺情報だけを消して未登録に戻します（交換履歴は残ります。QRも無効になります）<br>・削除: 名刺情報と、この人に関する交換履歴をすべて消します<br>・どちらも名簿は消さないので、ログイン自体はできます${self?'<br>・自分自身の削除と権限解除はできません':''}</div></div>`,box=>{
+    const label={grantAdmin:'もう一度押すと管理者権限を与えます',revokeAdmin:'もう一度押すと管理者権限を解除します',reset:'もう一度押すとリセットします（元に戻せません）',delete:'もう一度押すと削除します（元に戻せません）'};
+    box.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>confirm2(b,label[b.dataset.ma],()=>{
+      b.disabled=true;
+      call('adminMemberAction',[AUTH.token,b.dataset.ma,r.no],res=>{
+        S.adminData={events:res.events,registrants:res.registrants,selfNo:res.selfNo};lsSave('adm',S.adminData);
+        closeAnn();toast(res.message||'完了しました');renderRegs();
+      },()=>{b.disabled=false});
+    }));
+  });
+}
 function renderRegs(){
   const el=$('#adminBody');if(!el||cur!=='admin'||S.adminTab!=='reg')return;
   const rs=(S.adminData&&S.adminData.registrants)||[];
-  el.innerHTML=`<div class="form"><h3>電子名刺の登録者（${rs.length}人）</h3><input type="text" id="rgQ" placeholder="名前・成員番号・ブロックで絞り込み"><div class="plist" id="rgList"></div></div>`;
+  const keepQ=($('#rgQ')||{}).value||'';
+  el.innerHTML=`<div class="form"><h3>電子名刺の登録者（${rs.length}人）</h3><input type="text" id="rgQ" placeholder="名前・成員番号・ブロックで絞り込み"><div class="hint">タップすると、リセット・管理者権限・削除ができます</div><div class="plist" id="rgList"></div></div>`;
+  $('#rgQ').value=keepQ;
   const draw=()=>{
     const q=$('#rgQ').value.trim().toLowerCase();
     const f=rs.filter(r=>!q||(r.name+' '+r.no+' '+r.block+' '+r.role+' '+r.kind).toLowerCase().includes(q));
-    $('#rgList').innerHTML=f.length?f.map(r=>`<div class="prow"><div><b>${esc(r.name)}</b><span class="meta">${esc(r.no)}　${esc(r.kind)}${r.role?'　'+esc(r.role):''}${r.block?'　'+esc(r.block):''}</span></div></div>`).join(''):'<p class="hint">該当する人がいません</p>';
+    const l=$('#rgList');
+    l.innerHTML=f.length?f.map(r=>`<button type="button" class="prow rgrow" data-rg="${esc(r.no)}"><div><b>${esc(r.name)}${r.admin?' <span class="chip poll" style="margin-left:6px">管理者</span>':''}</b><span class="meta">${esc(r.no)}　${esc(r.kind)}${r.role?'　'+esc(r.role):''}${r.block?'　'+esc(r.block):''}</span></div><span style="color:#8a92b8;font-size:20px">›</span></button>`).join(''):'<p class="hint">該当する人がいません</p>';
+    l.querySelectorAll('[data-rg]').forEach(b=>b.onclick=()=>{const r=rs.find(x=>x.no===b.dataset.rg);if(r)openMemberAct(r)});
   };
   draw();$('#rgQ').oninput=draw;
 }
 function initAdmin(){
-  S.adminData=null;
+  if(!S.adminData){const c=lsLoad('adm');if(c&&c.registrants)S.adminData=c}
+  const cached=!!S.adminData;
   document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{S.adminTab=b.dataset.at;renderAdminBody()});
   renderAdminBody();
+  if(cached)refreshAdminData();                 /* 前回の内容をすぐ表示し、裏で最新に更新 */
 }
 function go(s){
   stopCam();scanBusy=false;closeAnn(true);
@@ -688,7 +767,7 @@ function routeAfterAuth(res,isFreshLogin,fromCache){
   if(!(res.scanResult&&res.scanResult.attendance&&S.cards.length))S.cards=Array.isArray(res.cards)?res.cards:[];
   S.isAdmin=!!res.isAdmin;if(res.unread>=0)S.pending=Number(res.unread)||0;
   {const es=res.eventState||{};S.isOrganizer=!!es.organizer;S.attEvent=es.mode||''}
-  if(!fromCache){saveBoot(res);if(res.unread<0)loadPending()}
+  if(!fromCache){saveBoot(res);if(res.unread<0)loadPending();setTimeout(prefetchAll,1500)}
   if(pendingScan&&res.scanResult){
     markInc(pendingScan.val);
     try{history.replaceState(null,'',location.pathname)}catch(e){}
@@ -896,7 +975,7 @@ async function startCam(){
 }
 /* QRの探し方: 端末内蔵の検出・ZBar(WebAssembly)・jsQR を併用し、毎回違う大きさで解析する */
 const ZBAR_WASM='https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.11.0/dist/zbar.wasm';
-const SCALES=[{m:640},{c:1},{m:960},{m:480},{c:1,inv:1},{m:800,inv:1}];
+const SCALES=[{m:640},{c:1},{m:960},{c:1,sh:1},{m:480},{m:640,sh:2},{c:1,inv:1},{m:960,sh:1},{m:800,inv:1},{c:1,sh:2}];   /* sh=鮮明化（ピントが合っていない映像用） */
 let scanI=0,scanCnt=0,lastDec=0,scanStart=0,seenAny=0,attLast=0,bd=null,bdPending=false;
 let zbarState=0,zbarScanner=null,zbarPending=false;
 async function zbarInit(){
@@ -918,6 +997,23 @@ function zbarScan(id){
     for(const s of syms){let t='';try{t=s.decode()}catch(e){}if(t&&stream&&!scanBusy){seen(t);break}}
   }).catch(e=>{zbarPending=false;console.error(e)});
 }
+function pct(hist,target){let s=0;for(let i=0;i<256;i++){s+=hist[i];if(s>=target)return i}return 255}
+/* 輪郭を強調してコントラストを伸ばす（Webカメラのピンぼけ対策） */
+function sharpenInPlace(id,sh){
+  const amt=sh===1?3:5,rad=sh===1?2:3,w=id.width,h=id.height,d=id.data,n=w*h;
+  if(!n||d.length<n*4)return;
+  const g=new Float32Array(n);
+  for(let i=0;i<n;i++)g[i]=d[i*4]*.299+d[i*4+1]*.587+d[i*4+2]*.114;
+  const b=Float32Array.from(g),t=new Float32Array(n);
+  for(let k=0;k<rad;k++){
+    for(let y=0;y<h;y++){const o=y*w;for(let x=0;x<w;x++)t[o+x]=(b[o+(x>0?x-1:0)]+b[o+x]+b[o+(x<w-1?x+1:w-1)])/3}
+    for(let y=0;y<h;y++){const o=y*w,u=(y>0?y-1:0)*w,dn=(y<h-1?y+1:h-1)*w;for(let x=0;x<w;x++)b[o+x]=(t[u+x]+t[o+x]+t[dn+x])/3}
+  }
+  const hist=new Uint32Array(256);
+  for(let i=0;i<n;i++){let v=g[i]+amt*(g[i]-b[i]);v=v<0?0:v>255?255:v;g[i]=v;hist[v|0]++}
+  const lo=pct(hist,n*.02),hi=pct(hist,n*.98),span=Math.max(1,hi-lo);
+  for(let i=0;i<n;i++){let v=(g[i]-lo)*255/span;v=v<0?0:v>255?255:v;d[i*4]=d[i*4+1]=d[i*4+2]=v}
+}
 function grabFrame(v){
   const vw=v.videoWidth,vh=v.videoHeight,st=SCALES[scanI++%SCALES.length];
   let sx=0,sy=0,sw=vw,sh=vh;
@@ -927,15 +1023,20 @@ function grabFrame(v){
   if(cv.width!==w)cv.width=w;if(cv.height!==hh)cv.height=hh;
   cx.imageSmoothingQuality='high';
   cx.drawImage(v,sx,sy,sw,sh,0,0,w,hh);
-  return {id:cx.getImageData(0,0,w,hh),inv:!!st.inv};
+  const id=cx.getImageData(0,0,w,hh);
+  if(st.sh)sharpenInPlace(id,st.sh);
+  return {id:id,inv:!!st.inv};
 }
 function seen(raw){seenAny=Date.now();return got(raw)}
 function statusUpdate(){
-  if(scanCnt%5!==0||scanBusy)return;
+  if(scanCnt%5!==0)return;
+  const dg=$('#scanDiag'),vv=$('#v');
+  if(dg&&vv)dg.textContent='映像 '+vv.videoWidth+'×'+vv.videoHeight+' ／ 解析 '+scanCnt+'回 ／ ZBar:'+(zbarState===2?'OK':zbarState===1?'準備中':zbarState===-1?'失敗':'読込待ち')+' ／ 内蔵検出:'+(bd?'あり':'なし');
+  if(scanBusy)return;
   const c=$('#cmsg');if(!c)return;
   if(S.attEvent&&Date.now()-attLast<2500)return;
   const idle=Date.now()-(seenAny||scanStart);
-  c.textContent=idle>7000?'見つかりません。20〜30cmまで近づけ、相手の画面を明るくして、QRをタップで拡大表示してもらってください':'QRを探しています'+'・'.repeat(1+(scanCnt/5)%3);
+  c.textContent=idle>7000?'見つかりません。ピントが合う距離（スマホなら30〜50cm）まで離し、相手の画面を明るくして、QRをタップで拡大表示してもらってください':'QRを探しています'+'・'.repeat(1+(scanCnt/5)%3);
 }
 function tick(){
   const v=$('#v');if(!v||!stream||scanBusy)return;
@@ -1083,7 +1184,7 @@ function saveBoot(res){
   }catch(e){}
 }
 function loadBoot(){try{const c=JSON.parse(localStorage.getItem(BOOT_KEY)||'null');return c&&c.memberNo?c:null}catch(e){return null}}
-function clearBoot(){try{localStorage.removeItem(BOOT_KEY)}catch(e){}}
+function clearBoot(){try{localStorage.removeItem(BOOT_KEY)}catch(e){}lsClear()}
 function loadPending(){
   if(!AUTH.token||!hasGas())return;
   google.script.run.withSuccessHandler(r=>{if(r&&r.ok){S.pending=r.pending||0;updateNav()}}).withFailureHandler(()=>{}).getPending(AUTH.token);
@@ -1096,6 +1197,7 @@ function applyBoot(res){
   {const es=res.eventState||{};S.isOrganizer=!!es.organizer;S.attEvent=es.mode||''}
   saveBoot(res);updateNav();
   if(res.unread<0)loadPending();
+  setTimeout(prefetchAll,1500);
   if(cur==='home'||cur==='welcome')go(S.me?'home':(S.cards.length?'list':'welcome'));
 }
 function startBootstrap(){
